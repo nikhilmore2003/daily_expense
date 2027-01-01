@@ -4,54 +4,104 @@
 <title>Kharcha</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{color-scheme:light dark;--bg:#f2f4f3;--card:#fff;--ink:#12211b;--mut:#647069;--line:#d9dfdc;--acc:#0f7a55}
-@media(prefers-color-scheme:dark){:root{--bg:#0c1210;--card:#161f1b;--ink:#e8efeb;--mut:#93a199;--line:#29352f;--acc:#3fc190}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:480px;margin:auto;padding:16px;display:grid;gap:12px}
-section,form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
-h1{margin:0;font-size:22px}.sum{display:flex;justify-content:space-between}.sum b{display:block;font-size:26px}small{color:var(--mut)}
-input,select,button{font:inherit;color:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%;min-width:0}
-button{background:var(--acc);color:#fff;border:0;font-weight:600}
-ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-li span{flex:1;min-width:0;overflow-wrap:anywhere}li button{width:auto;background:none;color:var(--mut);padding:4px 10px}
-</style></head><body><main>
-<h1>Kharcha</h1>
-<section class="sum"><div><small>Today</small><b id="t">₹0</b></div><div><small>This month</small><b id="m">₹0</b></div></section>
-<form id="f">
-<input id="a" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Amount (₹)" aria-label="Amount" required>
-<select id="c" aria-label="Category"><option>Food</option><option>Travel</option><option>Rent</option><option>Bills</option><option>Shopping</option><option>Health</option><option>Fun</option><option>Other</option></select>
-<input id="n" placeholder="Note (optional)" aria-label="Note">
-<input id="d" type="date" aria-label="Date" required>
-<button>Add expense</button></form>
-<button id="x">Export to Excel</button>
-<section><small>Recent</small><ul id="l"></ul></section>
-</main><script>
-const $=i=>document.getElementById(i),KEY="kharcha-v1";
-let items=[];try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+:root{color-scheme:light dark;--bg:#f7f7f9;--card:#fff;--ink:#15131c;--mut:#77747f;--line:#ebe9f0;--acc:#9567fb}
+@media(prefers-color-scheme:dark){:root{--bg:#0f0e14;--card:#1a1822;--ink:#f1eff7;--mut:#9b97a8;--line:#2b2836}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,sans-serif}
+main{max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 110px);display:grid;gap:14px}
+h1,h2,p{margin:0}h1{font-size:21px}h2{font-size:16px;margin-top:4px}small{color:var(--mut)}
+.hero{background:linear-gradient(150deg,#ab84ff,#7d55d9);color:#fff;margin:-16px -16px 0;margin-top:calc(-16px - env(safe-area-inset-top));padding:calc(env(safe-area-inset-top) + 24px) 16px 30px;border-radius:0 0 30px 30px;text-align:center}
+.hero b{display:block;font-size:42px;letter-spacing:-1px;margin:4px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:8px;min-width:0}
+.card b.big{font-size:21px;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;gap:10px;min-width:0}.row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex:none}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%}
+input,select,button{font:inherit;font-size:16px;color:inherit;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--card);min-width:0;width:100%}
+button{cursor:pointer}.pri{background:var(--acc);border:0;color:#fff;font-weight:600}
+.x{width:auto;border:0;background:none;color:var(--mut);padding:4px 8px}
+.donut{width:220px;height:220px;border-radius:50%;margin:auto;display:grid;place-items:center}
+.donut div{width:160px;height:160px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center;font-size:22px;font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;background:var(--card);border-radius:24px 24px 0 0;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);box-shadow:0 -4px 20px #0001}
+nav button{border:0;background:none;color:var(--mut);font-size:12px;padding:6px 0}nav button.on{color:var(--ink);font-weight:700}
+nav .add{width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;font-size:30px;margin:-34px auto 0;padding:0}
+dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);width:min(92vw,420px);padding:18px}dialog::backdrop{background:#0008}dialog form{display:grid;gap:10px}
+</style></head><body>
+<main id="v"></main><nav id="nav"></nav>
+<dialog id="dlg"><form id="f">
+<h2>Add entry</h2>
+<select name="type" aria-label="Type"><option value="exp">Expense</option><option value="inc">Income</option></select>
+<input name="amt" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Amount (₹)" aria-label="Amount" required>
+<select name="cat" aria-label="Category"></select>
+<input name="note" placeholder="Note (optional)" aria-label="Note">
+<input name="date" type="date" aria-label="Date" required>
+<button class="pri">Save</button><button type="button" id="close">Cancel</button></form></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert("Could not save. Turn off Private Browsing.")}};
+let items=load("kharcha-v1",[]);
+const S=load("kharcha-set",{cats:[["Food","🍔"],["Travel","🚌"],["Rent","🏠"],["Bills","💡"],["Shopping","🛍️"],["Health","💊"],["Fun","🎬"],["Other","📦"]].map(([n,i])=>({n,i,b:0})),goals:[]});
+const COL=["#9567fb","#1f9cfb","#2fc56d","#ff7300","#ff6b4e","#e0479e","#0fb5b0","#d9a400"];
+const save=()=>{put("kharcha-v1",items);put("kharcha-set",S);draw()};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt()+";");
 const day=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const rs=v=>"₹"+v.toLocaleString("en-IN",{maximumFractionDigits:2});
-const total=p=>items.filter(e=>e.date.startsWith(p)).reduce((s,e)=>s+e.amt,0);
-function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){alert("Could not save. Turn off Private Browsing.")}}
-function draw(){
- $("t").textContent=rs(total(day()));$("m").textContent=rs(total(day().slice(0,7)));
- $("l").replaceChildren(...[...items].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(e=>{
-  const li=document.createElement("li"),s=document.createElement("span"),v=document.createElement("b"),x=document.createElement("button");
-  s.textContent=e.cat+(e.note?" · "+e.note:"")+" ("+e.date+")";v.textContent=rs(e.amt);x.textContent="×";x.ariaLabel="Delete";
-  x.onclick=()=>{if(confirm("Delete this expense?")){items=items.filter(i=>i!==e);save();draw()}};
-  li.append(s,v,x);return li}));
+const rs=v=>(v<0?"-₹":"₹")+Math.abs(v).toLocaleString("en-IN",{maximumFractionDigits:2});
+const sum=a=>a.reduce((s,e)=>s+e.amt,0),isInc=e=>e.type==="inc";
+let tab="Home",month=day().slice(0,7);
+const cat=n=>{const k=S.cats.findIndex(c=>c.n===n);return{i:k<0?"📦":S.cats[k].i,c:COL[(k<0?7:k)%8]}};
+const icon=(i,c)=>`<span class="ic" style="background:${c}22">${esc(i)}</span>`;
+const bar=(p,c)=>`<div class="bar"><i style="width:${Math.min(100,p)}%;background:${c}"></i></div>`;
+const inM=m=>items.filter(e=>e.date.startsWith(m));
+const byCat=a=>a.reduce((o,e)=>(o[e.cat]=(o[e.cat]||0)+e.amt,o),{});
+const picker=()=>`<input type="month" id="month" value="${month}" aria-label="Month">`;
+function view(){
+ const a=inM(month),out=a.filter(e=>!isInc(e)),spent=sum(out),inc=sum(a.filter(isInc)),by=byCat(out);
+ if(tab==="Home")return `<div class="hero">Balance this month<b>${rs(inc-spent)}</b>Spent today: ${rs(sum(items.filter(e=>!isInc(e)&&e.date===day())))}</div>${picker()}
+ <div class="two"><div class="card">${icon("💰",COL[1])}<small>Income</small><b class="big">${rs(inc)}</b></div><div class="card">${icon("💸",COL[4])}<small>Expenses</small><b class="big">${rs(spent)}</b></div></div>
+ <h2>Transactions</h2>${[...a].sort((x,y)=>y.date.localeCompare(x.date)).map(e=>{const c=isInc(e)?{i:"💰",c:COL[2]}:cat(e.cat);return `<div class="card"><div class="row">${icon(c.i,c.c)}<span><b>${esc(e.cat)}</b><br><small>${e.date} ${esc(e.note||"")}</small></span><b style="color:${isInc(e)?"#21a05a":"#e0304e"}">${isInc(e)?"+":"-"}${rs(e.amt)}</b><button class="x" data-del="${items.indexOf(e)}" aria-label="Delete">×</button></div></div>`}).join("")||"<small>Tap + to add your first entry.</small>"}`;
+ if(tab==="Report"){
+  const list=Object.entries(by).sort((x,y)=>y[1]-x[1]),d=new Date(month+"-15");d.setMonth(d.getMonth()-1);
+  const prev=byCat(inM(d.toISOString().slice(0,7)).filter(e=>!isInc(e)));let at=0;
+  const g=list.map(([n,v])=>{const s=at;at+=v/spent*100;return `${cat(n).c} ${s}% ${at-.6}%,transparent 0 ${at}%`}).join();
+  return `<h1>Report</h1>${picker()}<div class="donut" style="background:${g?`conic-gradient(${g})`:"var(--line)"}"><div><small>Total expenses</small>${rs(spent)}</div></div>
+  ${list.map(([n,v])=>{const c=cat(n),p=v/spent*100,ch=prev[n]?Math.round((v/prev[n]-1)*100):null;return `<div class="card"><div class="row">${icon(c.i,c.c)}<span><b>${esc(n)}</b><br><small>${p.toFixed(0)}% of total</small></span><span style="text-align:right"><b>${rs(v)}</b><br><small>${ch===null?"":(ch>0?"+":"")+ch+"% vs last month"}</small></span></div>${bar(p,c.c)}</div>`}).join("")}`}
+ if(tab==="Plan")return `<h1>My plan</h1><h2>Goals</h2>${S.goals.map((g,k)=>`<div class="card"><div class="row"><span><b>${esc(g.n)}</b></span><button class="x" data-delg="${k}" aria-label="Delete goal">×</button></div><span>${rs(g.s)} <small>of ${rs(g.t)}</small></span>${bar(g.s/g.t*100,COL[4])}<form class="row" data-goal="${k}"><input name="v" type="number" step="0.01" inputmode="decimal" placeholder="Saved now (₹)" aria-label="Amount saved" required><button class="pri" style="width:auto">Add</button></form></div>`).join("")}
+ <form class="card" id="newgoal"><input name="n" placeholder="New goal name" aria-label="Goal name" required><input name="t" type="number" min="1" placeholder="Target (₹)" aria-label="Target" required><button class="pri">Create goal</button></form>
+ <h2>Monthly budgets</h2>${S.cats.map((c,k)=>{const u=by[c.n]||0;return `<div class="card"><div class="row">${icon(c.i,COL[k%8])}<span><b>${esc(c.n)}</b><br><small>${rs(u)} spent${c.b?" of "+rs(c.b):""}</small></span><input data-b="${k}" type="number" min="0" value="${c.b||""}" placeholder="Budget" aria-label="Budget for ${esc(c.n)}" style="width:100px"></div>${c.b?bar(u/c.b*100,u>c.b?"#e0304e":COL[k%8]):""}</div>`}).join("")}`;
+ return `<h1>Settings</h1><h2>Your categories</h2><form class="card" id="newcat"><div class="row"><input name="i" placeholder="🙂" maxlength="4" aria-label="Emoji" style="width:70px"><input name="n" placeholder="Category name" maxlength="30" aria-label="Category name" required></div><button class="pri">Add category</button></form>
+ ${S.cats.map((c,k)=>`<div class="card"><div class="row">${icon(c.i,COL[k%8])}<span>${esc(c.n)}</span><button class="x" data-delc="${k}" aria-label="Delete category">×</button></div></div>`).join("")}
+ <button class="pri" id="export">Export to Excel</button>`;
 }
-$("d").value=day();
-$("f").onsubmit=ev=>{ev.preventDefault();items.push({date:$("d").value,cat:$("c").value,amt:+$("a").value,note:$("n").value.trim()});save();$("a").value=$("n").value="";draw()};
-$("x").onclick=async()=>{
- if(!items.length)return alert("Add an expense first.");
+function draw(){
+ $("#v").innerHTML=view();
+ const b=t=>`<button data-tab="${t}" class="${tab===t?"on":""}">${t}</button>`;
+ $("#nav").innerHTML=b("Home")+b("Report")+`<button class="add" aria-label="Add entry">+</button>`+b("Plan")+b("Settings");
+}
+const F=$("#f"),E=F.elements;
+const fill=()=>{E.cat.innerHTML=(E.type.value==="inc"?["Salary","Freelance","Other income"]:S.cats.map(c=>c.n)).map(n=>`<option>${esc(n)}</option>`).join("")};
+E.type.onchange=fill;$("#close").onclick=()=>$("#dlg").close();
+F.onsubmit=e=>{e.preventDefault();items.push({type:E.type.value,date:E.date.value,cat:E.cat.value,amt:+E.amt.value,note:E.note.value.trim()});month=E.date.value.slice(0,7);$("#dlg").close();save()};
+document.onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;draw();scrollTo(0,0)}
+ else if(b.className==="add"){F.reset();E.date.value=day();fill();$("#dlg").showModal()}
+ else if(d.del&&confirm("Delete this entry?")){items.splice(d.del,1);save()}
+ else if(d.delg&&confirm("Delete this goal?")){S.goals.splice(d.delg,1);save()}
+ else if(d.delc){if(S.cats.length<2)return alert("Keep at least one category.");if(confirm("Delete this category? Past entries stay.")){S.cats.splice(d.delc,1);save()}}
+ else if(b.id==="export")exportXlsx()};
+document.addEventListener("submit",e=>{const f=e.target,el=f.elements;
+ if(f.id==="newcat"){e.preventDefault();const n=el.n.value.trim();if(!n)return;if(S.cats.some(c=>c.n.toLowerCase()===n.toLowerCase()))return alert("That category already exists.");S.cats.push({n,i:el.i.value.trim()||"🏷️",b:0});save()}
+ if(f.id==="newgoal"){e.preventDefault();S.goals.push({n:el.n.value.trim(),t:+el.t.value,s:0});save()}
+ if(f.dataset.goal){e.preventDefault();S.goals[f.dataset.goal].s+=+el.v.value;save()}});
+document.onchange=e=>{const t=e.target;if(t.id==="month"&&t.value){month=t.value;draw()}if(t.dataset.b){S.cats[t.dataset.b].b=+t.value||0;save()}};
+async function exportXlsx(){
+ if(!items.length)return alert("Add an entry first.");
  if(!window.XLSX)return alert("Connect to the internet and reload to export.");
- const ws=XLSX.utils.json_to_sheet([...items].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>({Date:e.date,Category:e.cat,"Amount (INR)":e.amt,Note:e.note})));
- ws["!cols"]=[{wch:12},{wch:12},{wch:14},{wch:30}];
- const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Expenses");
- const name="expenses-"+day()+".xlsx";
- const file=new File([XLSX.write(wb,{type:"array",bookType:"xlsx"})],name,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}
- else XLSX.writeFile(wb,name);
-};
+ const ws=XLSX.utils.json_to_sheet([...items].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>({Date:e.date,Type:isInc(e)?"Income":"Expense",Category:e.cat,"Amount (INR)":e.amt,Note:e.note})));
+ ws["!cols"]=[12,10,14,14,30].map(wch=>({wch}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Entries");
+ const name="expenses-"+day()+".xlsx",file=new File([XLSX.write(wb,{type:"array",bookType:"xlsx"})],name,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}else XLSX.writeFile(wb,name);
+}
 draw();
 </script></body></html>
