@@ -29,7 +29,7 @@ dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);width:m
 </style></head><body>
 <main id="v"></main><nav id="nav"></nav>
 <dialog id="dlg"><form id="f">
-<h2>Add entry</h2>
+<h2 id="title">Add entry</h2>
 <select name="type" aria-label="Type"><option value="exp">Expense</option><option value="inc">Income</option></select>
 <input name="amt" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Amount (₹)" aria-label="Amount" required>
 <select name="cat" aria-label="Category"></select>
@@ -59,7 +59,7 @@ function view(){
  const a=inM(month),out=a.filter(e=>!isInc(e)),spent=sum(out),inc=sum(a.filter(isInc)),by=byCat(out);
  if(tab==="Home")return `<div class="hero">Balance this month<b>${rs(inc-spent)}</b>Spent today: ${rs(sum(items.filter(e=>!isInc(e)&&e.date===day())))}</div>${picker()}
  <div class="two"><div class="card">${icon("💰",COL[1])}<small>Income</small><b class="big">${rs(inc)}</b></div><div class="card">${icon("💸",COL[4])}<small>Expenses</small><b class="big">${rs(spent)}</b></div></div>
- <h2>Transactions</h2>${[...a].sort((x,y)=>y.date.localeCompare(x.date)).map(e=>{const c=isInc(e)?{i:"💰",c:COL[2]}:cat(e.cat);return `<div class="card"><div class="row">${icon(c.i,c.c)}<span><b>${esc(e.cat)}</b><br><small>${e.date} ${esc(e.note||"")}</small></span><b style="color:${isInc(e)?"#21a05a":"#e0304e"}">${isInc(e)?"+":"-"}${rs(e.amt)}</b><button class="x" data-del="${items.indexOf(e)}" aria-label="Delete">×</button></div></div>`}).join("")||"<small>Tap + to add your first entry.</small>"}`;
+ <h2>Transactions</h2>${[...a].sort((x,y)=>y.date.localeCompare(x.date)).map(e=>{const c=isInc(e)?{i:"💰",c:COL[2]}:cat(e.cat);return `<div class="card" data-edit="${items.indexOf(e)}" role="button" tabindex="0" style="cursor:pointer"><div class="row">${icon(c.i,c.c)}<span><b>${esc(e.cat)}</b><br><small>${e.date} ${esc(e.note||"")}</small></span><b style="color:${isInc(e)?"#21a05a":"#e0304e"}">${isInc(e)?"+":"-"}${rs(e.amt)}</b><button class="x" data-del="${items.indexOf(e)}" aria-label="Delete">×</button></div></div>`}).join("")||"<small>Tap + to add your first entry.</small>"}`;
  if(tab==="Report"){
   const list=Object.entries(by).sort((x,y)=>y[1]-x[1]),d=new Date(month+"-15");d.setMonth(d.getMonth()-1);
   const prev=byCat(inM(d.toISOString().slice(0,7)).filter(e=>!isInc(e)));let at=0;
@@ -79,12 +79,20 @@ function draw(){
  $("#nav").innerHTML=b("Home")+b("Report")+`<button class="add" aria-label="Add entry">+</button>`+b("Plan")+b("Settings");
 }
 const F=$("#f"),E=F.elements;
+let editing=null;
+function openForm(e){
+ editing=e||null;F.reset();$("#title").textContent=e?"Edit entry":"Add entry";
+ E.type.value=e&&isInc(e)?"inc":"exp";fill();
+ if(e&&![...E.cat.options].some(o=>o.value===e.cat))E.cat.add(new Option(e.cat));
+ if(e){E.amt.value=e.amt;E.cat.value=e.cat;E.note.value=e.note||""}
+ E.date.value=e?e.date:day();$("#dlg").showModal();
+}
 const fill=()=>{E.cat.innerHTML=(E.type.value==="inc"?["Salary","Freelance","Other income"]:S.cats.map(c=>c.n)).map(n=>`<option>${esc(n)}</option>`).join("")};
 E.type.onchange=fill;$("#close").onclick=()=>$("#dlg").close();
-F.onsubmit=e=>{e.preventDefault();items.push({type:E.type.value,date:E.date.value,cat:E.cat.value,amt:+E.amt.value,note:E.note.value.trim()});month=E.date.value.slice(0,7);$("#dlg").close();save()};
-document.onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+F.onsubmit=e=>{e.preventDefault();const v={type:E.type.value,date:E.date.value,cat:E.cat.value,amt:+E.amt.value,note:E.note.value.trim()};if(editing)Object.assign(editing,v);else items.push(v);month=E.date.value.slice(0,7);$("#dlg").close();save()};
+document.onclick=e=>{const b=e.target.closest("button");if(!b){const c=e.target.closest("[data-edit]");if(c)openForm(items[c.dataset.edit]);return}const d=b.dataset;
  if(d.tab){tab=d.tab;draw();scrollTo(0,0)}
- else if(b.className==="add"){F.reset();E.date.value=day();fill();$("#dlg").showModal()}
+ else if(b.className==="add")openForm()
  else if(d.del&&confirm("Delete this entry?")){items.splice(d.del,1);save()}
  else if(d.delg&&confirm("Delete this goal?")){S.goals.splice(d.delg,1);save()}
  else if(d.delc){if(S.cats.length<2)return alert("Keep at least one category.");if(confirm("Delete this category? Past entries stay.")){S.cats.splice(d.delc,1);save()}}
@@ -93,6 +101,7 @@ document.addEventListener("submit",e=>{const f=e.target,el=f.elements;
  if(f.id==="newcat"){e.preventDefault();const n=el.n.value.trim();if(!n)return;if(S.cats.some(c=>c.n.toLowerCase()===n.toLowerCase()))return alert("That category already exists.");S.cats.push({n,i:el.i.value.trim()||"🏷️",b:0});save()}
  if(f.id==="newgoal"){e.preventDefault();S.goals.push({n:el.n.value.trim(),t:+el.t.value,s:0});save()}
  if(f.dataset.goal){e.preventDefault();S.goals[f.dataset.goal].s+=+el.v.value;save()}});
+document.onkeydown=e=>{if(e.key==="Enter"&&e.target.dataset.edit)openForm(items[e.target.dataset.edit])};
 document.onchange=e=>{const t=e.target;if(t.id==="month"&&t.value){month=t.value;draw()}if(t.dataset.b){S.cats[t.dataset.b].b=+t.value||0;save()}};
 async function exportXlsx(){
  if(!items.length)return alert("Add an entry first.");
