@@ -70,7 +70,7 @@ function view(){
  <form class="card" id="newgoal"><input name="n" placeholder="New goal name" aria-label="Goal name" required><input name="t" type="number" min="1" placeholder="Target (₹)" aria-label="Target" required><button class="pri">Create goal</button></form>
  <h2>Monthly budgets</h2>${S.cats.map((c,k)=>{const u=by[c.n]||0;return `<div class="card"><div class="row">${icon(c.i,COL[k%8])}<span><b>${esc(c.n)}</b><br><small>${rs(u)} spent${c.b?" of "+rs(c.b):""}</small></span><input data-b="${k}" type="number" min="0" value="${c.b||""}" placeholder="Budget" aria-label="Budget for ${esc(c.n)}" style="width:100px"></div>${c.b?bar(u/c.b*100,u>c.b?"#e0304e":COL[k%8]):""}</div>`}).join("")}`;
  return `<h1>Settings</h1><h2>Your categories</h2><form class="card" id="newcat"><div class="row"><input name="i" placeholder="🙂" maxlength="4" aria-label="Emoji" style="width:70px"><input name="n" placeholder="Category name" maxlength="30" aria-label="Category name" required></div><button class="pri">Add category</button></form>
- ${S.cats.map((c,k)=>`<div class="card"><div class="row">${icon(c.i,COL[k%8])}<span>${esc(c.n)}</span><button class="x" data-delc="${k}" aria-label="Delete category">×</button></div></div>`).join("")}
+ ${S.cats.map((c,k)=>`<div class="card"><div class="row">${icon(c.i,COL[k%8])}<span>${esc(c.n)}</span><button class="x" data-editc="${k}">Edit</button><button class="x" data-delc="${k}" aria-label="Delete category">×</button></div></div>`).join("")}
  <button class="pri" id="export">Export to Excel</button>`;
 }
 function draw(){
@@ -95,6 +95,9 @@ document.onclick=e=>{const b=e.target.closest("button");if(!b){const c=e.target.
  else if(b.className==="add")openForm()
  else if(d.del&&confirm("Delete this entry?")){items.splice(d.del,1);save()}
  else if(d.delg&&confirm("Delete this goal?")){S.goals.splice(d.delg,1);save()}
+ else if(d.editc){const c=S.cats[d.editc],n=(prompt("Category name",c.n)||"").trim();if(!n)return;
+  if(S.cats.some(o=>o!==c&&o.n.toLowerCase()===n.toLowerCase()))return alert("That category already exists.");
+  const i=(prompt("Emoji",c.i)||"").trim();items.forEach(e=>{if(!isInc(e)&&e.cat===c.n)e.cat=n});c.n=n;if(i)c.i=i;save()}
  else if(d.delc){if(S.cats.length<2)return alert("Keep at least one category.");if(confirm("Delete this category? Past entries stay.")){S.cats.splice(d.delc,1);save()}}
  else if(b.id==="export")exportXlsx()};
 document.addEventListener("submit",e=>{const f=e.target,el=f.elements;
