@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kharcha">
+<title>Kharcha</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f2f4f3;--card:#fff;--ink:#12211b;--mut:#647069;--line:#d9dfdc;--acc:#0f7a55}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1210;--card:#161f1b;--ink:#e8efeb;--mut:#93a199;--line:#29352f;--acc:#3fc190}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:480px;margin:auto;padding:16px;display:grid;gap:12px}
+section,form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+h1{margin:0;font-size:22px}.sum{display:flex;justify-content:space-between}.sum b{display:block;font-size:26px}small{color:var(--mut)}
+input,select,button{font:inherit;color:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%;min-width:0}
+button{background:var(--acc);color:#fff;border:0;font-weight:600}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}li button{width:auto;background:none;color:var(--mut);padding:4px 10px}
+</style></head><body><main>
+<h1>Kharcha</h1>
+<section class="sum"><div><small>Today</small><b id="t">₹0</b></div><div><small>This month</small><b id="m">₹0</b></div></section>
+<form id="f">
+<input id="a" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Amount (₹)" aria-label="Amount" required>
+<select id="c" aria-label="Category"><option>Food</option><option>Travel</option><option>Rent</option><option>Bills</option><option>Shopping</option><option>Health</option><option>Fun</option><option>Other</option></select>
+<input id="n" placeholder="Note (optional)" aria-label="Note">
+<input id="d" type="date" aria-label="Date" required>
+<button>Add expense</button></form>
+<button id="x">Export to Excel</button>
+<section><small>Recent</small><ul id="l"></ul></section>
+</main><script>
+const $=i=>document.getElementById(i),KEY="kharcha-v1";
+let items=[];try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const day=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const rs=v=>"₹"+v.toLocaleString("en-IN",{maximumFractionDigits:2});
+const total=p=>items.filter(e=>e.date.startsWith(p)).reduce((s,e)=>s+e.amt,0);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){alert("Could not save. Turn off Private Browsing.")}}
+function draw(){
+ $("t").textContent=rs(total(day()));$("m").textContent=rs(total(day().slice(0,7)));
+ $("l").replaceChildren(...[...items].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(e=>{
+  const li=document.createElement("li"),s=document.createElement("span"),v=document.createElement("b"),x=document.createElement("button");
+  s.textContent=e.cat+(e.note?" · "+e.note:"")+" ("+e.date+")";v.textContent=rs(e.amt);x.textContent="×";x.ariaLabel="Delete";
+  x.onclick=()=>{if(confirm("Delete this expense?")){items=items.filter(i=>i!==e);save();draw()}};
+  li.append(s,v,x);return li}));
+}
+$("d").value=day();
+$("f").onsubmit=ev=>{ev.preventDefault();items.push({date:$("d").value,cat:$("c").value,amt:+$("a").value,note:$("n").value.trim()});save();$("a").value=$("n").value="";draw()};
+$("x").onclick=async()=>{
+ if(!items.length)return alert("Add an expense first.");
+ if(!window.XLSX)return alert("Connect to the internet and reload to export.");
+ const ws=XLSX.utils.json_to_sheet([...items].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>({Date:e.date,Category:e.cat,"Amount (INR)":e.amt,Note:e.note})));
+ ws["!cols"]=[{wch:12},{wch:12},{wch:14},{wch:30}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Expenses");
+ const name="expenses-"+day()+".xlsx";
+ const file=new File([XLSX.write(wb,{type:"array",bookType:"xlsx"})],name,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}
+ else XLSX.writeFile(wb,name);
+};
+draw();
+</script></body></html>
