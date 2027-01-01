@@ -26,8 +26,10 @@ nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:g
 nav button{border:0;background:none;color:var(--mut);font-size:12px;padding:6px 0}nav button.on{color:var(--ink);font-weight:700}
 nav .add{width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;font-size:30px;margin:-34px auto 0;padding:0}
 dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);width:min(92vw,420px);padding:18px}dialog::backdrop{background:#0008}dialog form{display:grid;gap:10px}
+html{touch-action:manipulation;overscroll-behavior-y:contain}body{touch-action:manipulation;overscroll-behavior-y:contain}
+#pull{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:13px;z-index:9;white-space:nowrap}
 </style></head><body>
-<main id="v"></main><nav id="nav"></nav>
+<div id="pull" role="status" hidden></div><main id="v"></main><nav id="nav"></nav>
 <dialog id="dlg"><form id="f">
 <h2 id="title">Add entry</h2>
 <select name="type" aria-label="Type"><option value="exp">Expense</option><option value="inc">Income</option></select>
@@ -116,4 +118,9 @@ async function exportXlsx(){
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}else XLSX.writeFile(wb,name);
 }
 draw();
+let y0=null,pulled=0;const P=$("#pull");
+document.addEventListener("touchstart",e=>{y0=scrollY<=0&&e.touches.length===1&&!$("#dlg").open?e.touches[0].clientY:null;pulled=0},{passive:true});
+document.addEventListener("touchmove",e=>{if(y0===null)return;pulled=e.touches.length===1&&scrollY<=0?e.touches[0].clientY-y0:0;P.hidden=pulled<30;P.textContent=pulled>110?"Release to reload":"Pull down to reload"},{passive:true});
+document.addEventListener("touchend",()=>{if(y0!==null&&pulled>110){if(navigator.onLine){P.textContent="Reloading…";location.reload()}else{P.textContent="No internet";setTimeout(()=>P.hidden=true,1500)}}else P.hidden=true;y0=null;pulled=0});
+document.addEventListener("touchcancel",()=>{P.hidden=true;y0=null;pulled=0});
 </script></body></html>
